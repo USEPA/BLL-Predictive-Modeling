@@ -60,9 +60,9 @@ data_16_pct <- data16 %>%
     pct_no_health_insur = (B27010_017 + B27010_033+ B27010_050+B27010_066)/
       B27010_001 *100,
     pct_under_6 = B05009_002/ B05009_001 *100,
-    Medicaid_coverage = B992707_002/B992707_001*100,
-    nat_US_citizen = B05001_005/B05001_001*100,
-    pct_renters = B25003_003/B25003_001*100,
+    Medicaid_coverage = B992707_002/B992707_001*100, #notated as percent in Table S1
+    nat_US_citizen = B05001_005/B05001_001*100,      #notated as percent in Table S1
+    pct_renters = B25003_003/B25003_001*100, 
     
   )
 
@@ -121,9 +121,9 @@ data_21_pct <- data21 %>%
     pct_no_health_insur = (B27010_017 + B27010_033+ B27010_050+B27010_066)/
       B27010_001 *100,
     pct_under_6 = B05009_002/ B05009_001 *100,
-    Medicaid_coverage = B992707_002/B992707_001*100,
-    nat_US_citizen = B05001_005/B05001_001*100,
-    pct_renters = B25003_003/B25003_001*100,
+    Medicaid_coverage = B992707_002/B992707_001*100,  #notated as percent in Table S1
+    nat_US_citizen = B05001_005/B05001_001*100,       #notated as percent in Table S1
+    pct_renters = B25003_003/B25003_001*100, 
     
   )
 
@@ -182,8 +182,8 @@ data_22_pct <- data22 %>%
     pct_no_health_insur = (B27010_017 + B27010_033+ B27010_050+B27010_066)/
       B27010_001 *100,
     pct_under_6 = B05009_002/ B05009_001 *100,
-    Medicaid_coverage = B992707_002/B992707_001*100,
-    nat_US_citizen = B05001_005/B05001_001*100,
+    Medicaid_coverage = B992707_002/B992707_001*100,  #notated as percent in Table S1
+    nat_US_citizen = B05001_005/B05001_001*100,       #notated as percent in Table S1
     pct_renters = B25003_003/B25003_001*100,
     
   )
