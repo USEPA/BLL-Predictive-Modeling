@@ -23,9 +23,8 @@ ACS2016$GEOID <- as.numeric(ACS2016$GEOID)
 ACS2021$GEOID <- as.numeric(ACS2021$GEOID)
 ACS2022$GEOID <- as.numeric(ACS2022$GEOID)
 
-#Loading in imputed data, where tracts with at least 50 children tested but only 1-4 positive EBLL tests 
-#had a value between 1-4 imputed
-States_EBLL_rates_ACS_data_combined <- read_excel("States_EBLL_rates_ACS_data_combined.xlsx", 
+#Loading in imputed data, where tracts had a value between 1-4 imputed
+States_EBLL_rates_ACS_data_combined <- read_excel("~/Research/State_BLL_Data/States_EBLL_rates_ACS_data_combined.xlsx", 
                                                   sheet = "States_Combined_EBLLs_tract_imp")
 
 #Filter and clean the data----------
