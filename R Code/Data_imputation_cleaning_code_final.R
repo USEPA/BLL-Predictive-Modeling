@@ -56,3 +56,13 @@ saveRDS(All_states_EBLL_imputed_final, "States_Combined_EBLLs_tract_imputed.rds"
 
 #Save as a csv file
 write.csv(All_states_EBLL_imputed_final, "States_Combined_EBLLs_tract_imputed.csv")
+
+#Filter out suppressed values in MN and WI-----------
+WI_MN_not_imputed <- filter(WI_MN_imputed, !is.na(EBLL_Count))
+
+#Save as an rds object
+saveRDS(WI_MN_not_imputed, "WI_MN_not_imputed.rds")
+
+#Save as a csv file
+write.csv(WI_MN_not_imputed, "WI_MN_not_imputed.csv")
+
