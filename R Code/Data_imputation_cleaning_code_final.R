@@ -26,8 +26,9 @@ WI_MN_imputed <- filter(States_Combined_EBLLs_tract, State=="WI" |
                           State=="MN")
 
 
-#function for imputing EBLL count data of values 1-4, 
-#based on association with number of kids tested, by census tract 
+#function for randomly imputing EBLL count data of values 1-4 for tracts with suppressed data
+#Note that the function does not take into account the assoc_var ("TESTED") in its current form; 
+#it simply fills the missing "EBLL_Count" values with random numbers within the specified range of 1-4
 impute_missing <- function(data, target_var, assoc_var, range_min, range_max) {
   data %>%
     mutate(
