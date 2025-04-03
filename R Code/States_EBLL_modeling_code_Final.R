@@ -13,6 +13,9 @@ library(purrr)
 library(MASS)
 library(sf)
 
+#Set the current working directly to properly load in files
+setwd("~/Research/State_BLL_Data/EHP Paper BLL Modeling")
+
 #Load in the data-----------
 ACS2022 <- readRDS("~/Research/State_BLL_Data/EBLL_model_tract_data_2022_ACS_2.rds")
 ACS2021 <- readRDS("~/Research/State_BLL_Data/EBLL_model_tract_data_2021_ACS_2.rds")
@@ -2020,3 +2023,276 @@ saveRDS(WI_pred_tracts_2,
 
 #Export as a csv file
 write.csv(WI_pred_tracts_2, "WI_prediction_tracts_final_2.csv")
+
+
+#MN and WI non-imputed model comparison---------------
+
+##Clean/load the data-----------
+#Load in not imputed data
+WI_MN_not_imputed <- readRDS("~/Research/State_BLL_Data/EHP Paper BLL Modeling/WI_MN_not_imputed.rds")
+
+#Filter EBLL rate data by state
+WI <- filter(WI_MN_not_imputed, State=="WI")
+MN <- filter(WI_MN_not_imputed, State=="MN")
+
+#Merge/filter datasets
+WI_EBLL <- merge(WI, ACS2021, by="GEOID")
+MN_EBLL <- merge(MN, ACS2021, by="GEOID")
+
+#Individual state-level data (WI, MN) filtered for census tracts with >= 50 kids tested
+#Filter out census tracts with less than 50 kids tested for EBLLs
+WI_EBLL <- filter(WI_EBLL, TESTED >=50)
+MN_EBLL <- filter(MN_EBLL, TESTED >=50)
+
+#Make data frames spatial (sf) objects
+#Load in spatial census tract data
+library(tigris)
+
+# Download 2010 or 2020 census tract boundaries for each state
+WI_tracts <- tracts("WI", year=2020)
+MN_tracts <- tracts("MN", year=2020)
+
+#Rename GEOID columns
+names(WI_tracts)[names(WI_tracts) == "GEOID10"] <- "GEOID"
+#Convert GEOID column to type numeric
+WI_tracts$GEOID <-
+  as.numeric(WI_tracts$GEOID)
+
+#Rename GEOID columns
+names(MN_tracts)[names(MN_tracts) == "GEOID10"] <- "GEOID"
+#Convert GEOID column to type numeric
+MN_tracts$GEOID <-
+  as.numeric(MN_tracts$GEOID)
+
+#Merge with state non-spatial data
+WI_spatial_EBLL <- merge(WI_EBLL[,c(1,5,7:25)], WI_tracts, by="GEOID")
+
+MN_spatial_EBLL <- merge(MN_EBLL[,c(1,5,7:25)], MN_tracts, by="GEOID")
+
+
+###WI data cleaning and modeling---------
+#summary stats
+summary(WI_spatial_EBLL$EBLL_Rate)
+# Min. 1st Qu.  Median    Mean  3rd Qu.    Max. 
+#0.000   0.480   1.440   2.750   3.395  24.680 
+
+#Add high/low EBLL rate column for logistic regression based on 3rd Quartile value
+#Value of 1 is above the 3rd Quartile, or 75th percentile
+WI_spatial_EBLL$EBLL_75 <-
+  if_else(WI_spatial_EBLL$EBLL_Rate > 3.395, 1, 0)
+
+#Convert that EBLL_75 column to type factor
+WI_spatial_EBLL$EBLL_75 <- 
+  as.factor(WI_spatial_EBLL$EBLL_75)
+
+#Remove data columns not needed for modeling
+WI_spatial_EBLL <- WI_spatial_EBLL[,-c(1:2,22:32)]
+
+#Convert to numeric data
+WI_spatial_EBLL_1 <- map_df(WI_spatial_EBLL[,c(1:19)], as.numeric)
+
+#Bind back to spatial data
+WI_spatial_EBLL <- cbind(WI_spatial_EBLL[,c(20:21)], WI_spatial_EBLL_1)
+
+#Remove missing data from relevant predictive variables so can run in ranger models for random forest
+#(best variables with p <0.05 from non-spatial stepwise logistic regression)
+WI_spatial_EBLL <- na.omit(WI_spatial_EBLL[,c("pct_black", "pct_female_hoh",
+                                              "pct_homes_vacant","pct_home_pre1980",
+                                              "pre1940",
+                                              "Median_HH_income", "pct_no_health_insur",
+                                              "pct_renters",
+                                              "EBLL_75","geometry")])
+
+#Convert the data frames to sf objects
+library(sf)
+WI_spatial_EBLL <-
+  st_as_sf(WI_spatial_EBLL)
+
+###MN data cleaning and modeling------
+#summary stats
+summary(MN_spatial_EBLL$EBLL_Rate)
+#Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#0.0000  0.0000  0.0000  0.6573  0.0000  9.6296 
+
+
+##Actual model comparisons-----------
+###WI-----------
+# set seed (some randomness in ranger/big data spmodel)
+set.seed(0)
+
+# store functions
+cv <- function(unique_index, data, local) {
+  
+  print(unique_index)
+  
+  # find index
+  which_index <- which(data$index == unique_index)
+  # # training/test data
+  data_train <- data[-which_index, ]
+  data_test <- data[which_index, ]
+  
+  # fit random forest models
+  # "regular" random forest ranger model
+  rf <- ranger(EBLL_75 ~  pct_home_pre1980 +
+                 pct_homes_vacant  + pre1940 + Median_HH_income + 
+                 pct_renters,
+               data = data.frame(data_train), probability = TRUE)
+  
+  
+  rf_preds <- rf$predictions
+  success_column <- which(colnames(rf_preds) == "1")  
+  rf_preds_success <- rf_preds[, success_column]
+  data_train$ranger_resid <- as.numeric(as.character(data_train$EBLL_75)) - rf_preds_success
+  data_train$ranger_resid_scaled <- data_train$ranger_resid / sqrt(rf_preds_success * (1 - rf_preds_success))
+  
+  # model spatial residuals
+  # spatial random forest model
+  spmod <- splm(ranger_resid_scaled ~ 1, data = data_train, spcov_type = "exponential",
+                local = local)
+  
+  # predict for ranger models
+  preds_ranger <- predict(rf, data = data.frame(data_test))$predictions[, success_column]
+  preds_spatial_resid_scaled <- predict(spmod, newdata = data_test, local = local)
+  preds_spatial_resid <- preds_spatial_resid_scaled * sqrt(preds_ranger * (1 - preds_ranger))
+  preds_ranger_spatial <- preds_ranger + preds_spatial_resid
+  preds_ranger_spatial <- pmin(1, preds_ranger_spatial)
+  preds_ranger_spatial <- pmax(0, preds_ranger_spatial)
+  
+  # fit glm model
+  # binomial family, so essentially logistic regression
+  gmod <- glm(
+    formula = EBLL_75 ~ pct_home_pre1980 +
+      pct_homes_vacant  + pre1940 + Median_HH_income + 
+      pct_renters,
+    family = "binomial",
+    data = data.frame(data_train)
+  ) 
+  
+  # fir spatial glm model
+  spgmod <- spglm(
+    formula = EBLL_75 ~ pct_home_pre1980 +
+      pct_homes_vacant + pre1940 + Median_HH_income + 
+      pct_renters, 
+    family = "binomial",
+    data = data_train,
+    spcov_type = "exponential",
+    local = local
+  )
+  
+  # predictions for glm models
+  preds_gmod <- predict(gmod, newdata = data_test, type = "response")
+  preds_spgmod <- predict(spgmod, newdata = data_test, type = "response", local = local)
+  
+  # return output
+  list(
+    obs = as.numeric(as.character(data_test$EBLL_75)),
+    pred_ranger = preds_ranger,
+    pred = preds_ranger_spatial,
+    pred_gmod = preds_gmod,
+    pred_spgmod = preds_spgmod
+  )
+}
+
+#Function for generating model performance statistics
+get_statistics <- function(out) {
+  
+  #observed values from models and predicted values from models
+  obs <- as.numeric(as.character(unlist(lapply(out, function(x) x$obs))))
+  pred_ranger <- unlist(lapply(out, function(x) x$pred_ranger))
+  pred_ranger_spatial <- unlist(lapply(out, function(x) x$pred))
+  pred_gmod <- unlist(lapply(out, function(x) x$pred_gmod))
+  pred_spgmod <- unlist(lapply(out, function(x) x$pred_spgmod))
+  
+  #prediction error for each model
+  ranger_error <- obs - pred_ranger
+  spatial_error <- obs - pred_ranger_spatial
+  gmod_error <- obs - pred_gmod
+  spgmod_error <- obs - pred_spgmod
+  
+  # bias
+  bias <- c(
+    mean(ranger_error),
+    mean(spatial_error),
+    mean(gmod_error),
+    mean(spgmod_error)
+  )
+  
+  # mse
+  mse <- c(
+    # mse
+    mean(ranger_error^2),
+    mean(spatial_error^2),
+    mean(gmod_error^2),
+    mean(spgmod_error^2)
+  )
+  
+  # rmse
+  rmse <- sqrt(mse)
+  
+  # mae
+  mae <- c(
+    mean(abs(ranger_error)),
+    mean(abs(spatial_error)),
+    mean(abs(gmod_error)),
+    mean(abs(spgmod_error))
+  )
+  
+  # medae
+  medae <- c(
+    median(abs(ranger_error)),
+    median(abs(spatial_error)),
+    median(abs(gmod_error)),
+    median(abs(spgmod_error))
+  )
+  
+  #auc
+  auc <- c(
+    unlist(auc(roc(response = obs, predictor = pred_ranger, direction = "<", quiet = TRUE))),
+    as.vector(auc(roc(response = obs, predictor = pred_ranger_spatial, direction = "<", quiet = TRUE))),
+    as.vector(auc(roc(response = obs, predictor = pred_gmod, direction = "<", quiet = TRUE))),
+    as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
+  )
+  
+  #classification accuracy based on 0.5 probability threshold
+  accuracy <- c(
+    as.vector(sum(diag(table(obs, 
+                             ifelse(pred_ranger >= 0.5, 1, 0)))) / sum(table(obs, ifelse(pred_ranger >= 0.5, 1, 0)))),
+    as.vector(sum(diag(table(obs, 
+                             ifelse(pred_ranger_spatial >= 0.5, 1, 0)))) / sum(table(obs, ifelse(pred_ranger_spatial >= 0.5, 1, 0)))),
+    as.vector(sum(diag(table(obs, 
+                             ifelse(pred_gmod >= 0.5, 1, 0)))) / sum(table(obs, ifelse(pred_gmod >= 0.5, 1, 0)))),
+    as.vector(sum(diag(table(obs, 
+                             ifelse(pred_spgmod >= 0.5, 1, 0)))) / sum(table(obs, ifelse(pred_spgmod >= 0.5, 1, 0))))
+  )
+  
+  type <- c("rf", "rf", "glm", "glm")
+  spatial <- c("nonspatial", "spatial", "nonspatial", "spatial")
+  
+  data.frame(
+    type, spatial, bias, mse, rmse, mae, medae, auc, accuracy
+  )
+  
+}
+
+# 10-fold cross validation
+# k=10 here
+unique_index <- 1:10
+WI_spatial_EBLL$index <- sample(rep(unique_index, length.out = NROW(WI_spatial_EBLL)))
+
+# if parallel
+nc <- 5
+cl <- makeCluster(nc)
+clusterEvalQ(cl, {
+  library(ranger)
+  library(spmodel)
+})
+out_safely <- parLapply(cl, unique_index, safely(cv), data = WI_spatial_EBLL, 
+                        local = TRUE)
+stopCluster(cl)
+
+# any errors?
+sum(sapply(out_safely, function(x) is.null(x$result)))
+
+# find statistics
+out <- lapply(out_safely, function(x) x$result)
+get_statistics(out)
