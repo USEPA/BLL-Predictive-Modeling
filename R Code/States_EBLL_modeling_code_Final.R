@@ -693,7 +693,7 @@ get_statistics <- function(out) {
     as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
   )
   
-  #balanced accuracy based on: (Sensitivity + Specificity) / 2
+  #balanced accuracy
   calculate_balanced_accuracy <- function(obs, pred) {
     # Create a confusion matrix
     cm <- table(obs, pred)
@@ -895,7 +895,7 @@ get_statistics <- function(out) {
     as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
   )
   
-  #balanced accuracy based on: (Sensitivity + Specificity) / 2
+  #balanced accuracy
   calculate_balanced_accuracy <- function(obs, pred) {
     # Create a confusion matrix
     cm <- table(obs, pred)
@@ -1090,7 +1090,7 @@ get_statistics <- function(out) {
     as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
   )
   
-  #balanced accuracy based on: (Sensitivity + Specificity) / 2
+  #balanced accuracy 
   calculate_balanced_accuracy <- function(obs, pred) {
     # Create a confusion matrix
     cm <- table(obs, pred)
@@ -1285,7 +1285,7 @@ get_statistics <- function(out) {
     as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
   )
   
-  #balanced accuracy based on: (Sensitivity + Specificity) / 2
+  #balanced accuracy
   calculate_balanced_accuracy <- function(obs, pred) {
     # Create a confusion matrix
     cm <- table(obs, pred)
@@ -1377,7 +1377,7 @@ cv <- function(unique_index, data, local) {
   success_column <- which(colnames(rf_preds) == "1")  
   rf_preds_success <- rf_preds[, success_column]
   data_train$ranger_resid <- as.numeric(as.character(data_train$EBLL_75)) - rf_preds_success
-  data_train$ranger_resid_scaled <- data_train$ranger_resid / sqrt(rf_preds_success * (1 - rf_preds_success))
+  data_train$ranger_resid_scaled <- data_train$ranger_resid / (sqrt(rf_preds_success * (1 - rf_preds_success)) + 0.1) #0.1 scaling factor added to deal with NA/inf values  
   
   # model spatial residuals
   # spatial random forest model
@@ -1487,7 +1487,7 @@ get_statistics <- function(out) {
     as.vector(auc(roc(response = obs, predictor = pred_spgmod, direction = "<", quiet = TRUE)))
   )
   
-  #balanced accuracy based on: (Sensitivity + Specificity) / 2
+  #balanced accuracy
   calculate_balanced_accuracy <- function(obs, pred) {
     # Create a confusion matrix
     cm <- table(obs, pred)
