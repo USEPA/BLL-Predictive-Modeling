@@ -608,7 +608,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~  pct_homes_vacant  + 
       pct_home_pre1980 + pre1940  + nat_US_citizen + 
@@ -810,7 +810,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~ pct_home_pre1980 +
       pct_homes_vacant + pre1940 + Median_HH_income + 
@@ -1007,7 +1007,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~ pre1940 + Median_HH_income,
     family = "binomial",
@@ -1202,7 +1202,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~ pre1940 + pct_renters,  
     family = "binomial",
@@ -1402,7 +1402,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~  pct_homes_vacant + pre1940 + 
       Median_HH_income  + 
@@ -2274,7 +2274,7 @@ cv <- function(unique_index, data, local) {
     data = data.frame(data_train)
   ) 
   
-  # fir spatial glm model
+  # fit spatial glm model
   spgmod <- spglm(
     formula = EBLL_75 ~ pct_home_pre1980 +
       pct_homes_vacant + pre1940 + Median_HH_income + 
