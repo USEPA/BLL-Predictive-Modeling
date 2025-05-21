@@ -5,4 +5,5 @@ Note that for individual use of the R code files to reproduce results, the user 
 WI: https://data.dhsgis.wi.gov/datasets/b138c2c0ffe74689ae011357f11a4899_1/explore <br />
 MN: https://mndatamaps.web.health.state.mn.us/interactive/leadtract.html <br />
 CA: https://www.cdph.ca.gov/Programs/CCDPHP/DEODC/CLPPB/Pages/data.aspx <br />
-MI and OH: https://catalog.data.gov/dataset/a-u-s-lead-exposure-hotspots-analysis/resource/9eeab78d-672b-4711-861a-9712406c6d64
+MI and OH: https://catalog.data.gov/dataset/a-u-s-lead-exposure-hotspots-analysis/resource/9eeab78d-672b-4711-861a-9712406c6d64<br />
+The views expressed in the associated article are those of the authors and do not necessarily reflect the views or policies of the US EPA. Any use of trade, firm, or product names is for descriptive purposes only and does not imply endorsement by the U.S. Government.
