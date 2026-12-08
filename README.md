@@ -1,3 +1,5 @@
+DEPRECATED - This repository has been archived and is no longer maintained. The code is provided for historical reference and may contain unpatched or unknown vulnerabilities. It should not be used in production systems.
+
 # BLL-Predictive-Modeling
 Modeling and data cleaning/analysis code for processing child (<6 years old) elevated blood lead level (EBLL) data from the states of OH, MI, WI, MN, and CA for Dietrich et al.(https://doi.org/10.1021/acsenvironau.5c00104). Files of publicly available raw EBLL data, imputed EBLL data (for suppressed values), and American Community Survey (ACS) 5-YR data pulled via [*tidycensus*](https://walker-data.com/tidycensus/) are also provided.
 Note that for individual use of the R code files to reproduce results, the user must make sure that all files are in the proper directories and loaded successfully into the R global environment.
